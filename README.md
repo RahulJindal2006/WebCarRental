@@ -24,7 +24,7 @@ cancellation (UI-3), rental history (UI-4) and manager reports (REP-1 to REP-3).
 
 1. **Get the code.** Clone the repository, or download and unzip it:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/WebCarRental.git
+   git clone https://github.com/RahulJindal2006/WebCarRental.git
    cd WebCarRental
    ```
 2. **(Optional) Create a virtual environment:**
