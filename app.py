@@ -789,4 +789,4 @@ if __name__ == "__main__":
     ensure_db(app)
     print("Email: " + (f"sending through {app.config['SMTP_HOST']}" if app.config["SMTP_HOST"]
                        else "demo mode (no SMTP settings found, see .env.example)"))
-    app.run(debug=True)
+    app.run(debug=False)
