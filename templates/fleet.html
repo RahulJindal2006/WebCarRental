@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}Fleet{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Fleet</h1>
+    <p class="muted">{{ vehicles|length }} vehicles · changes appear on the customer search page right away</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('vehicle_new') }}">{{ icon.plus() }} Add vehicle</a>
+</div>
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th scope="col">Vehicle</th><th scope="col">Reg. #</th><th scope="col">Category</th>
+        <th scope="col">Location</th><th scope="col" class="num">Daily rate</th><th scope="col">Status</th>
+        <th scope="col" class="num" title="Upcoming bookings">Bookings</th><th scope="col"><span class="sr">Actions</span></th></tr>
+  </thead>
+  <tbody>
+  {% for v in vehicles %}
+    <tr>
+      <td class="vname"><span class="vcell"><img class="thumb" src="{{ v|vehicle_img }}" alt=""><a href="{{ url_for('vehicle_bookings', vid=v.id) }}" title="See bookings">{{ v.make }} {{ v.model }}</a></span></td>
+      <td><code>{{ v.registration_no }}</code></td>
+      <td>{{ v.category }}</td>
+      <td>{{ v.location }}</td>
+      <td class="num">${{ '%.2f'|format(v.daily_rate) }}</td>
+      <td><span class="status {{ v.status }}">{{ v.status|capitalize }}</span></td>
+      <td class="num">{{ v.future_bookings }}</td>
+      <td class="actions">
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('vehicle_edit', vid=v.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('vehicle_delete', vid=v.id) }}" class="inline"
+              data-confirm-title="Remove {{ v.make }} {{ v.model }}?" data-confirm-action="Remove" data-confirm-danger
+              data-confirm="{% if v.future_bookings %}This vehicle has upcoming bookings, so it will be marked unavailable instead of being deleted.{% else %}{{ v.registration_no }} will be removed from the fleet and hidden from customers.{% endif %}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-danger-quiet btn-sm" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="center muted">No vehicles yet. Add your first one.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

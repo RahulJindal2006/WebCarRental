@@ -1,0 +1,9 @@
+<div class="pagehead">
+  <h1>Reports</h1>
+  <span class="sample">Sample data</span>
+</div>
+<nav class="tabs" aria-label="Reports">
+  <a href="{{ url_for('reports_daily') }}" class="tab {% if tab == 'daily' %}active{% endif %}" {% if tab == 'daily' %}aria-current="page"{% endif %}>Daily activity</a>
+  <a href="{{ url_for('reports_utilization') }}" class="tab {% if tab == 'utilization' %}active{% endif %}" {% if tab == 'utilization' %}aria-current="page"{% endif %}>Utilization</a>
+  <a href="{{ url_for('reports_revenue') }}" class="tab {% if tab == 'revenue' %}active{% endif %}" {% if tab == 'revenue' %}aria-current="page"{% endif %}>Revenue</a>
+</nav>

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}Daily activity{% endblock %}
+{% block content %}
+{% include "_reports_nav.html" %}
+
+<form method="get" class="filterbar" aria-label="Choose a day and branch">
+  <div class="field date">
+    <label for="date">Date</label>
+    <input id="date" name="date" type="date" value="{{ day.isoformat() }}">
+  </div>
+  <div class="field">
+    <label for="location">Branch</label>
+    <select id="location" name="location">
+      <option value="">All branches</option>
+      {% for l in locations %}<option {% if loc == l %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-primary" type="submit">Show</button>
+  <div class="push">
+    <a class="btn btn-secondary" href="{{ url_for('reports_daily', date=prev, location=loc or None) }}" aria-label="Previous day">{{ icon.chevron('left') }}</a>
+    <a class="btn btn-secondary" href="{{ url_for('reports_daily', date=today, location=loc or None) }}">Today</a>
+    <a class="btn btn-secondary" href="{{ url_for('reports_daily', date=next, location=loc or None) }}" aria-label="Next day">{{ icon.chevron('right') }}</a>
+  </div>
+</form>
+
+<h2 class="report-title">{{ 'Today, ' if is_today }}{{ day_label }} <span class="muted">{{ loc or 'All branches' }}</span></h2>
+<div class="figures">
+  <div class="figure"><span class="tile-label">New rentals</span><strong class="tile-value">{{ d.new|length }}</strong><span class="tile-sub">{{ d.new_value|money }} booked</span></div>
+  <div class="figure"><span class="tile-label">Pickups</span><strong class="tile-value">{{ d.pickups|length }}</strong><span class="tile-sub">{{ d.balance_due|money }} to collect</span></div>
+  <div class="figure"><span class="tile-label">Returns</span><strong class="tile-value">{{ d.returns|length }}</strong><span class="tile-sub">to check in</span></div>
+</div>
+
+{% if not loc and d.by_location %}
+<section class="report-section">
+  <h2>By branch</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th scope="col">Branch</th><th scope="col" class="num">New rentals</th><th scope="col" class="num">Pickups</th><th scope="col" class="num">Returns</th></tr></thead>
+    <tbody>
+    {% for b in d.by_location %}
+      <tr><td><a href="{{ url_for('reports_daily', date=day.isoformat(), location=b.location) }}">{{ b.location }}</a></td>
+          <td class="num">{{ b.new }}</td><td class="num">{{ b.pickups }}</td><td class="num">{{ b.returns }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total</th><td class="num">{{ d.new|length }}</td><td class="num">{{ d.pickups|length }}</td><td class="num">{{ d.returns|length }}</td></tr></tfoot>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% macro booking_table(rows, kind) %}
+  {% if rows %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr>
+      <th scope="col">{{ 'Booked' if kind == 'new' else 'Time' }}</th><th scope="col">Customer</th><th scope="col">Vehicle</th>
+      {% if not loc %}<th scope="col">Branch</th>{% endif %}
+      {% if kind == 'new' %}<th scope="col">Pickup</th><th scope="col">Confirmation</th><th scope="col" class="num">Total</th>
+      {% elif kind == 'pickup' %}<th scope="col">Return</th><th scope="col">Confirmation</th><th scope="col" class="num">To collect</th>
+      {% else %}<th scope="col">Picked up</th><th scope="col">Confirmation</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="nowrap">{{ (r.created_at[11:16] if kind == 'new' else (r.pickup_at if kind == 'pickup' else r.return_at)[11:16])|clock }}</td>
+        <td>{{ r.customer }}</td>
+        <td><span class="vname">{{ r.vehicle_name }}</span><span class="sub">{{ r.registration_no }}</span></td>
+        {% if not loc %}<td>{{ r.location }}</td>{% endif %}
+        {% if kind == 'new' %}<td>{{ r.pickup_at|dt_short }}</td><td><code>{{ r.confirmation_no }}</code></td><td class="num">{{ r.total|money }}</td>
+        {% elif kind == 'pickup' %}<td>{{ r.return_at|dt_short }}</td><td><code>{{ r.confirmation_no }}</code></td><td class="num">{{ (r.total - r.deposit)|money }}</td>
+        {% else %}<td>{{ r.pickup_at|dt_short }}</td><td><code>{{ r.confirmation_no }}</code></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="none">{{ {'pickup': 'No pickups', 'return': 'No returns', 'new': 'No new rentals'}[kind] }} on this day.</p>
+  {% endif %}
+{% endmacro %}
+
+<section class="report-section">
+  <h2>Pickups <span class="count">{{ d.pickups|length }}</span></h2>
+  {{ booking_table(d.pickups, 'pickup') }}
+</section>
+<section class="report-section">
+  <h2>Returns <span class="count">{{ d.returns|length }}</span></h2>
+  {{ booking_table(d.returns, 'return') }}
+</section>
+<section class="report-section">
+  <h2>New rentals <span class="count">{{ d.new|length }}</span></h2>
+  {{ booking_table(d.new, 'new') }}
+</section>
+{% endblock %}

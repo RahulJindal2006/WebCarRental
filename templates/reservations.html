@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My reservations{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>My reservations</h1>
+    <p class="muted">Upcoming bookings. Cancel {{ cancel_hours }} hours or more before pickup for a full deposit refund.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('search') }}">Find a car</a>
+</div>
+<div class="rlist">
+{% for i in items %}{% set r = i.r %}
+  <article class="card rcard">
+    <img class="rimg" src="{{ url_for('static', filename=r.image or 'vehicles/default-' ~ r.category|lower ~ '.svg') }}" alt="">
+    <div class="rinfo">
+      <h2><a href="{{ url_for('reservation_detail', conf=r.confirmation_no) }}">{{ r.vehicle_name }}</a></h2>
+      <p class="muted">{{ r.category }} · {{ r.location }} branch · <code>{{ r.confirmation_no }}</code></p>
+      <p class="rdates"><span><b>Pickup</b> {{ r.pickup_at|dt }}</span><span><b>Return</b> {{ r.return_at|dt }}</span></p>
+    </div>
+    <div class="rside">
+      <strong>{{ r.total|money }}</strong>
+      <span class="muted">{{ r.deposit|money }} deposit paid</span>
+      {% if i.started %}
+        <span class="status available">In progress</span>
+      {% else %}
+        <span class="chip {{ 'chip-ok' if i.refundable else 'chip-warn' }}">{{ 'Free cancellation' if i.refundable else 'Deposit non-refundable' }}</span>
+        <form method="post" action="{{ url_for('cancel_reservation', conf=r.confirmation_no) }}"
+              data-confirm-title="Cancel this reservation?" data-confirm-action="Cancel reservation" data-confirm-cancel="Keep it" data-confirm-danger
+              data-confirm="{% if i.refundable %}Pickup is more than {{ cancel_hours }} hours away, so your {{ r.deposit|money }} deposit will be refunded in full.{% else %}Pickup is less than {{ cancel_hours }} hours away. Under the cancellation policy your {{ r.deposit|money }} deposit will NOT be refunded.{% endif %}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-danger-quiet btn-sm" type="submit">Cancel</button>
+        </form>
+      {% endif %}
+    </div>
+  </article>
+{% else %}
+  <div class="empty"><strong>No upcoming reservations</strong>When you book a car it will show up here.</div>
+{% endfor %}
+</div>
+{% endblock %}

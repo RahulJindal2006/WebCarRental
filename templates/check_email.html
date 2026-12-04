@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Verify your email{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Check your email</h1>
+  {% if sent %}
+  <p class="muted">We sent a verification link to <strong>{{ email }}</strong>. It expires in 60 minutes, and you'll need to verify before you can log in.</p>
+  {% else %}
+  <p class="muted">Your account for <strong>{{ email }}</strong> was created, but the verification email couldn't be sent. Try logging in later to request a new link.</p>
+  {% endif %}
+  {% if demo_mail and sent %}
+  <div class="notice" role="note">
+    <p><strong>Demo mode:</strong> no mail server is set up, so the message was delivered to the built-in demo inbox instead of a real mailbox.</p>
+    <a class="btn btn-primary" href="{{ url_for('demo_inbox') }}">Open demo inbox</a>
+  </div>
+  {% else %}
+  <p class="auth-alt">Can't find it? Check your spam folder, or <a href="{{ url_for('login') }}">log in</a> to request a new link.</p>
+  {% endif %}
+</section>
+{% endblock %}

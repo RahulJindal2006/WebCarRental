@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Demo inbox{% endblock %}
+{% block mainclass %}narrow wide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Demo inbox</h1>
+    <p class="muted">Emails the site would have sent. Shown because no mail server is configured.</p>
+  </div>
+</div>
+{% for e in emails %}
+<article class="card mail">
+  <div class="mail-head">
+    <h2>{{ e.subject }}</h2>
+    <p class="muted">To {{ e.to_email }} · {{ e.sent_at }}</p>
+  </div>
+  <pre class="mail-body">{{ e.body }}</pre>
+  {% if e.link_url %}<a class="btn btn-primary" href="{{ e.link_url }}">{{ e.link_label or 'Open' }}</a>{% endif %}
+</article>
+{% else %}
+<div class="empty"><strong>No emails yet</strong>Sign up or make a reservation and the message will appear here.</div>
+{% endfor %}
+{% endblock %}

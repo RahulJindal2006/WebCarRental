@@ -1,0 +1,105 @@
+{% import "_icons.html" as icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WebCarRental{% endblock %} · WebCarRental</title>
+  <meta name="description" content="Search, book and manage car rentals from WebCarRental's Waterloo, Kitchener and Toronto branches.">
+  <meta property="og:description" content="Search, book and manage car rentals in Waterloo, Kitchener and Toronto.">
+  <meta name="theme-color" content="#127f4a">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {% set ep = request.endpoint or '' %}
+  {% set links = [('search', 'Find a car', ep in ('search', 'reserve'))] %}
+  {% if user %}
+    {% set links = links + [('my_reservations', 'My reservations', ep in ('my_reservations', 'reservation_detail')), ('history', 'History', ep == 'history')] %}
+    {% if user.role == 'manager' %}
+      {% set links = links + [('fleet', 'Fleet', ep.startswith('fleet') or ep.startswith('vehicle')), ('reports_daily', 'Reports', ep.startswith('reports'))] %}
+    {% endif %}
+  {% endif %}
+  <header class="topbar">
+    <nav aria-label="Main">
+      <a class="brand" href="{{ url_for('search') }}"><span class="brand-mark">{{ icon.logo() }}</span><span class="brand-text">WebCarRental</span></a>
+      {% for endpoint, label, active in links %}
+        <a class="navlink {% if active %}active{% endif %}" href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <span class="spacer"></span>
+      <span class="account">
+      {% if user %}
+        <a class="userchip" href="{{ url_for('profile') }}" title="My profile">
+          <span class="avatar" aria-hidden="true">{{ (user.full_name.split()|map('first')|join('')|upper)[:2] }}</span>
+          {{ user.full_name.split()[0] }}
+          {% if user.role == 'manager' %}<span class="role">Manager</span>{% endif %}
+        </a>
+        <form method="post" action="{{ url_for('logout') }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+        </form>
+      {% else %}
+        <a class="navlink" href="{{ url_for('login') }}">Log in</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">Sign up</a>
+      {% endif %}
+      </span>
+      <details class="menu">
+        <summary class="btn btn-secondary btn-sm" aria-label="Menu">{{ icon.menu_icon() }} Menu</summary>
+        <div class="menu-panel">
+          {% for endpoint, label, active in links %}
+            <a href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
+          <hr>
+          {% if user %}
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <form method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit">Log out</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('login') }}">Log in</a>
+            <a href="{{ url_for('register') }}">Sign up</a>
+          {% endif %}
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="main" class="{% block mainclass %}container{% endblock %}">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <div class="flashes" role="alert">
+          {% for cat, m in msgs %}<p class="flash {{ cat }}">{{ m }}</p>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    <div class="foot-inner">
+      <a class="brand" href="{{ url_for('search') }}"><span class="brand-mark">{{ icon.logo() }}</span><span>WebCarRental</span></a>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="{{ url_for('search') }}">Find a car</a>
+        {% if user %}<a href="{{ url_for('my_reservations') }}">My reservations</a>{% else %}<a href="{{ url_for('login') }}">Log in</a>{% endif %}
+        <a href="{{ url_for('credits') }}">Photo credits</a>
+        {% if demo_mail %}<a href="{{ url_for('demo_inbox') }}">Demo inbox</a>{% endif %}
+      </nav>
+      <p class="foot-legal">© 2026 WebCarRental · Free cancellation up to {{ policy.cancel_hours }} hours before pickup</p>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirmDialog" class="dialog" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle" data-role="title">Are you sure?</h2>
+    <p data-role="text"></p>
+    <div class="actions-row">
+      <button type="button" class="btn btn-secondary" data-role="cancel" data-action="close-dialog">Cancel</button>
+      <button type="button" class="btn btn-primary" data-role="ok">Confirm</button>
+    </div>
+  </dialog>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

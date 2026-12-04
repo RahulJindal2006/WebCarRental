@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}Revenue{% endblock %}
+{% block content %}
+{% include "_reports_nav.html" %}
+
+<form method="get" class="filterbar" aria-label="Revenue filters">
+  <div class="field date"><label for="start">From</label><input id="start" name="start" type="date" value="{{ f.start.isoformat() }}"></div>
+  <div class="field date"><label for="end">To</label><input id="end" name="end" type="date" value="{{ f.end.isoformat() }}"></div>
+  <div class="field">
+    <label for="period">Totals by</label>
+    <select id="period" name="period">{% for k, label in periods.items() %}<option value="{{ k }}" {% if f.period == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" name="category"><option value="">All categories</option>{% for c in categories %}<option {% if f.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  </div>
+  <input type="hidden" name="group" value="{{ f.group }}"><input type="hidden" name="sort" value="{{ f.sort }}"><input type="hidden" name="dir" value="{{ f.dir }}">
+  <button class="btn btn-primary" type="submit">Show</button>
+  <div class="push">
+    <a class="btn btn-secondary" href="{{ xlsx_url }}">Export Excel</a>
+    <a class="btn btn-secondary" href="{{ pdf_url }}">Export PDF</a>
+  </div>
+  <div class="quick"><div class="segmented" role="group" aria-label="Quick periods">{% for label, href in presets %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</div></div>
+</form>
+
+<h2 class="report-title">{{ range_label }} <span class="muted">{{ f.category or 'All categories' }}</span></h2>
+<div class="figures">
+  <div class="figure"><span class="tile-label">Total revenue</span><strong class="tile-value">{{ rep.total|money }}</strong><span class="tile-sub">Including HST</span></div>
+  <div class="figure"><span class="tile-label">Rentals</span><strong class="tile-value">{{ rep.rentals }}</strong><span class="tile-sub">{{ rep.rental_total|money }}</span></div>
+  <div class="figure"><span class="tile-label">Average rental</span><strong class="tile-value">{{ rep.average|money }}</strong></div>
+  <div class="figure"><span class="tile-label">Deposits kept</span><strong class="tile-value">{{ rep.kept_total|money }}</strong><span class="tile-sub">{{ rep.kept_count }} late cancellation{{ '' if rep.kept_count == 1 else 's' }}</span></div>
+</div>
+
+<section class="report-section">
+  <h2>By {{ periods[f.period]|lower }}</h2>
+  <div class="colchart" role="group" aria-label="Revenue by {{ periods[f.period]|lower }}, column chart. The table below has every value.">
+    <div class="cc-axis" aria-hidden="true">{% for t in chart.ticks %}<span style="bottom: {{ t.pct }}%">{{ t.label }}</span>{% endfor %}</div>
+    <div class="cc-plot">
+      {% for t in chart.ticks %}<i class="cc-grid" style="bottom: {{ t.pct }}%" aria-hidden="true"></i>{% endfor %}
+      <div class="cc-cols">
+        {% for c in chart.cols %}
+        <div class="cc-col" data-tip="{{ c.tip }}" tabindex="0" role="img" aria-label="{{ c.tip }}">
+          {% if c.h %}<span class="cc-bar" style="height: {{ c.h }}%"></span>{% endif %}
+          {% if c.peak %}<span class="cc-peak" style="bottom: {{ c.h }}%">{{ c.peak }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="cc-x" aria-hidden="true">{% for c in chart.cols %}<span class="{{ 'minor' if c.minor }}">{{ c.label }}</span>{% endfor %}</div>
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th scope="col">{{ periods[f.period] }}</th><th scope="col" class="num">Rentals</th><th scope="col" class="num">Rental revenue</th><th scope="col" class="num">Deposits kept</th><th scope="col" class="num">Total</th></tr></thead>
+    <tbody>
+    {% for p in rep.periods %}
+      <tr {% if not p.total %}class="dim"{% endif %}><td>{{ p.label }}</td><td class="num">{{ p.rentals }}</td><td class="num">{{ p.rental|money }}</td><td class="num">{{ p.kept|money }}</td><td class="num">{{ p.total|money }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total</th><td class="num">{{ rep.rentals }}</td><td class="num">{{ rep.rental_total|money }}</td><td class="num">{{ rep.kept_total|money }}</td><td class="num">{{ rep.total|money }}</td></tr></tfoot>
+  </table>
+  </div>
+</section>
+
+<section class="report-section">
+  <div class="section-head">
+    <h2>By {{ f.group }}</h2>
+    <div class="segmented" role="group" aria-label="Break down by">
+      <a href="{{ url_for('reports_revenue', start=f.start.isoformat(), end=f.end.isoformat(), period=f.period, category=f.category or None, group='vehicle', sort=f.sort, dir=f.dir) }}" class="{% if f.group == 'vehicle' %}active{% endif %}" {% if f.group == 'vehicle' %}aria-current="true"{% endif %}>Vehicle</a>
+      <a href="{{ url_for('reports_revenue', start=f.start.isoformat(), end=f.end.isoformat(), period=f.period, category=f.category or None, group='category', sort=f.sort, dir=f.dir) }}" class="{% if f.group == 'category' %}active{% endif %}" {% if f.group == 'category' %}aria-current="true"{% endif %}>Category</a>
+    </div>
+  </div>
+  {% macro sorth(col, label, cls='') %}
+    <th scope="col" class="{{ cls }}" {% if f.sort == col %}aria-sort="{{ 'ascending' if f.dir == 'asc' else 'descending' }}"{% endif %}>
+      <a class="sortlink {% if f.sort == col %}on{% endif %}" href="{{ sort_link(col) }}">{{ label }} {{ icon.sort(f.dir if f.sort == col else '') }}</a>
+    </th>
+  {% endmacro %}
+  {% if rep.breakdown %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr>{{ sorth('name', 'Vehicle' if f.group == 'vehicle' else 'Category') }}{{ sorth('rentals', 'Rentals', 'num') }}<th scope="col" class="num">Rental revenue</th><th scope="col" class="num">Deposits kept</th>{{ sorth('revenue', 'Total', 'num') }}<th scope="col" class="barcol">Share</th></tr></thead>
+    <tbody>
+    {% for g in rep.breakdown %}
+      <tr>
+        <td><span class="vname">{{ g.name }}</span>{% if g.detail %}<span class="sub">{{ g.detail }}</span>{% endif %}</td>
+        <td class="num">{{ g.rentals }}</td><td class="num">{{ g.rental|money }}</td><td class="num">{{ g.kept|money }}</td><td class="num">{{ g.total|money }}</td>
+        <td class="barcol"><span class="hbar-track inline" data-tip="{{ g.name }}: {{ (g.share * 100)|round(1) }}% of revenue"><span class="hbar-fill" style="width: {{ (g.share / rep.breakdown|map(attribute='share')|max * 100)|round(2) if rep.total else 0 }}%"></span><span class="hbar-value">{{ (g.share * 100)|round|int }}%</span></span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="none">No revenue in this period.</p>
+  {% endif %}
+</section>
+{% endblock %}

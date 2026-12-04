@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Reservation {{ r.confirmation_no }}{% endblock %}
+{% block mainclass %}narrow wide{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('my_reservations') }}">&larr; My reservations</a></p>
+<section class="card">
+  {% if is_new %}
+  <div class="confirmed">
+    <span class="tick" aria-hidden="true">&#10003;</span>
+    <div>
+      <h1>You're booked</h1>
+      <p class="muted">A confirmation email is on its way to {{ user.email }}.</p>
+    </div>
+  </div>
+  {% else %}
+  <h1>Reservation details</h1>
+  {% endif %}
+  <div class="confno">
+    <span class="muted">Confirmation number</span>
+    <strong>{{ r.confirmation_no }}</strong>
+    <span class="status {{ 'available' if r.status == 'confirmed' else 'unavailable' }}">{{ r.status|capitalize }}</span>
+  </div>
+  <dl class="lines">
+    <div><dt>Vehicle</dt><dd>{{ r.vehicle_name }} ({{ r.category }})</dd></div>
+    <div><dt>Pickup</dt><dd>{{ r.pickup_at|dt }}</dd></div>
+    <div><dt>Return</dt><dd>{{ r.return_at|dt }}</dd></div>
+    <div><dt>Location</dt><dd>{{ r.location }} branch</dd></div>
+  </dl>
+  <dl class="lines section-rule">
+    <div><dt>{{ r.daily_rate|money }} × {{ r.days }} day{{ '' if r.days == 1 else 's' }}</dt><dd>{{ r.subtotal|money }}</dd></div>
+    <div><dt>HST</dt><dd>{{ r.tax|money }}</dd></div>
+    <div class="strong"><dt>Total</dt><dd>{{ r.total|money }}</dd></div>
+    <div class="due"><dt>Deposit {{ {'paid': 'paid', 'refunded': 'refunded', 'kept': 'kept (late cancellation)'}[r.deposit_status] }} · {{ r.card_brand }} ending {{ r.card_last4 }}</dt><dd>{{ r.deposit|money }}</dd></div>
+    {% if r.status == 'confirmed' %}<div><dt>Balance due at pickup</dt><dd>{{ (r.total - r.deposit)|money }}</dd></div>{% endif %}
+  </dl>
+  {% if can_cancel %}
+  <div class="policy">
+    <strong>Cancellation policy</strong>
+    <p>{% if refundable %}Free cancellation is still available: cancel {{ cancel_hours }} hours or more before pickup and your {{ r.deposit|money }} deposit is refunded.{% else %}Pickup is less than {{ cancel_hours }} hours away, so the {{ r.deposit|money }} deposit is no longer refundable.{% endif %}</p>
+  </div>
+  {% endif %}
+  <div class="actions-row">
+    <a class="btn btn-secondary" href="{{ url_for('search') }}">Find another car</a>
+    <a class="btn btn-primary" href="{{ url_for('my_reservations') }}">My reservations</a>
+  </div>
+</section>
+{% endblock %}

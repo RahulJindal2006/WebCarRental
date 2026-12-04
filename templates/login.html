@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}Log in{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="auth-head">
+    <div class="brand-mark">{{ icon.logo() }}</div>
+    <h1>Welcome back</h1>
+    <p>Log in to your WebCarRental account</p>
+  </div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required value="{{ email }}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn btn-primary btn-block btn-gap" type="submit">Log in</button>
+  </form>
+  {% if unverified %}
+  <form method="post" action="{{ url_for('resend_verification') }}" class="auth-alt">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="email" value="{{ email }}">
+    Didn't get the email? <button class="linkbtn" type="submit">Resend verification link</button>
+  </form>
+  {% endif %}
+  <p class="auth-alt">New to WebCarRental? <a href="{{ url_for('register') }}">Create an account</a></p>
+  <details class="demo">
+    <summary>Demo accounts</summary>
+    <p>Manager: <code>manager@webcarrental.ca</code> / <code>Manager123</code><br>
+       Customer: <code>customer@webcarrental.ca</code> / <code>Customer123</code></p>
+  </details>
+</section>
+{% endblock %}

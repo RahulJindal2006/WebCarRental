@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Photo credits{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Photo credits</h1>
+    <p class="muted">Vehicle photos come from Wikimedia Commons and are used under the licences listed below. Photos were resized and cropped.</p>
+  </div>
+</div>
+<div class="tablewrap">
+<table>
+  <thead><tr><th scope="col">Vehicle</th><th scope="col">Photographer</th><th scope="col">Licence</th><th scope="col">Source</th></tr></thead>
+  <tbody>
+  {% for p in photos %}
+    <tr>
+      <td><span class="vcell"><img class="thumb" src="{{ url_for('static', filename='vehicles/' ~ p.file) }}" alt=""><span class="vname">{{ p.vehicle }}</span></span></td>
+      <td>{{ p.author }}</td>
+      <td>{{ p.license }}</td>
+      <td><a href="{{ p.source }}" rel="noopener" target="_blank">Wikimedia Commons</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ v.make }} {{ v.model }} bookings{% endblock %}
+{% macro customer(r) %}
+  {% if r.customer_name %}
+    <span class="vname">{{ r.customer_name }}</span><br>
+    <a class="small" href="mailto:{{ r.customer_email }}">{{ r.customer_email }}</a><br>
+    <a class="small muted" href="tel:{{ r.customer_mobile }}">{{ r.customer_mobile }}</a>
+  {% else %}
+    <span class="muted">Deleted account</span>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+<p><a href="{{ url_for('fleet') }}">&larr; Back to fleet</a></p>
+<div class="pagehead">
+  <div class="vcell">
+    <img class="thumb" src="{{ v|vehicle_img }}" alt="">
+    <div>
+      <h1>{{ v.make }} {{ v.model }}</h1>
+      <p class="muted"><code>{{ v.registration_no }}</code> · {{ v.category }} · {{ v.location }} ·
+        ${{ '%.2f'|format(v.daily_rate) }}/day · <span class="status {{ v.status }}">{{ v.status|capitalize }}</span></p>
+    </div>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('vehicle_edit', vid=v.id) }}">Edit vehicle</a>
+</div>
+
+<h2>Upcoming bookings <span class="muted">({{ upcoming|length }})</span></h2>
+{% if upcoming %}
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Customer</th>
+        <th scope="col">Confirmation #</th><th scope="col">Status</th><th scope="col" class="num">Total</th></tr>
+  </thead>
+  <tbody>
+  {% for r in upcoming %}
+    <tr>
+      <td>{{ r.pickup_at|dt }}</td>
+      <td>{{ r.return_at|dt }}<br><span class="muted small">{{ r.days }} day{{ '' if r.days == 1 else 's' }}</span></td>
+      <td>{{ customer(r) }}</td>
+      <td><code>{{ r.confirmation_no }}</code></td>
+      <td><span class="status available">{{ 'In progress' if r.pickup_at <= now else 'Confirmed' }}</span></td>
+      <td class="num">{{ r.total|money }}<br><span class="muted small">{{ r.deposit|money }} deposit</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty"><strong>No upcoming bookings</strong>This vehicle is free on every future date.</div>
+{% endif %}
+
+{% if past %}
+<h2 style="margin-top:32px">Past and cancelled <span class="muted">({{ past|length }})</span></h2>
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Customer</th>
+        <th scope="col">Confirmation #</th><th scope="col">Status</th></tr>
+  </thead>
+  <tbody>
+  {% for r in past %}
+    <tr>
+      <td>{{ r.pickup_at|dt_short }}</td>
+      <td>{{ r.return_at|dt_short }}</td>
+      <td>{{ customer(r) }}</td>
+      <td><code>{{ r.confirmation_no }}</code></td>
+      <td>{% if r.status == 'cancelled' %}<span class="status unavailable">Cancelled</span><br>
+          <span class="muted small">Deposit {{ r.deposit_status }}</span>{% else %}<span class="status available">Completed</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

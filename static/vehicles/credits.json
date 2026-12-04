@@ -1,0 +1,86 @@
+[
+ {
+  "file": "car-1001.jpg",
+  "vehicle": "Toyota Corolla",
+  "source": "https://commons.wikimedia.org/wiki/File:2018_Toyota_Corolla_(MZEA12R)_Ascent_Sport_hatchback_(2018-11-02)_01.jpg",
+  "author": "EurovisionNim",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-1002.jpg",
+  "vehicle": "Honda Civic",
+  "source": "https://commons.wikimedia.org/wiki/File:2022_Honda_Civic_Touring_in_Lunar_Silver_Metallic,_Front_Left,_05-10-2022.jpg",
+  "author": "Elise240SX",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-1003.jpg",
+  "vehicle": "Hyundai Elantra",
+  "source": "https://commons.wikimedia.org/wiki/File:2023_Hyundai_Elantra_Limited_in_Silver,_front_left,_04-04-2026.jpg",
+  "author": "Cutlass",
+  "license": "CC0"
+ },
+ {
+  "file": "car-2001.jpg",
+  "vehicle": "Honda CR-V",
+  "source": "https://commons.wikimedia.org/wiki/File:Honda_CR-V_e-HEV_Elegance_AWD_(VI)_%E2%80%93_f_14072024.jpg",
+  "author": "M 93",
+  "license": "CC BY-SA 3.0 de"
+ },
+ {
+  "file": "car-2002.jpg",
+  "vehicle": "Toyota RAV4",
+  "source": "https://commons.wikimedia.org/wiki/File:2024_Toyota_RAV4_Prime_XSE_Premium_in_Silver_Sky_with_Midnight_Black_roof,_front_left.jpg",
+  "author": "Mr.choppers",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-3001.jpg",
+  "vehicle": "Ford Transit",
+  "source": "https://commons.wikimedia.org/wiki/File:2016_Ford_Transit_350_2.2.jpg",
+  "author": "Vauxford",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-3002.jpg",
+  "vehicle": "Chrysler Pacifica",
+  "source": "https://commons.wikimedia.org/wiki/File:2020_Chrysler_Pacifica_Touring-L_in_Bright_White,_front_left.jpg",
+  "author": "Mr.choppers",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "file": "car-4001.jpg",
+  "vehicle": "BMW 5 Series",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_G60_520i_1X7A2443.jpg",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-4002.jpg",
+  "vehicle": "Mercedes-Benz E-Class",
+  "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W214_1X7A1841.jpg",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-5001.jpg",
+  "vehicle": "Ford F-150",
+  "source": "https://commons.wikimedia.org/wiki/File:2021_Ford_F-150_SuperCrew,_front_4.28.21.jpg",
+  "author": "Kevauto",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-5002.jpg",
+  "vehicle": "Chevrolet Silverado",
+  "source": "https://commons.wikimedia.org/wiki/File:2022_Chevrolet_Silverado_2500HD_High_Country,_Front_Left,_11-21-2021.jpg",
+  "author": "Elise240SX",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "file": "car-6001.jpg",
+  "vehicle": "Ford Mustang",
+  "source": "https://commons.wikimedia.org/wiki/File:Seventh_generation_2024_Ford_Mustang.jpg",
+  "author": "WMrapids",
+  "license": "CC0"
+ }
+]

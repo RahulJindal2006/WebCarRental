@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}Find a car{% endblock %}
+{% block content %}
+<div class="searchpage">
+<form method="get" class="searchform" id="searchForm" aria-label="Search vehicles">
+  <div class="searchbox">
+    <div>
+      <label for="location">Pick-up location</label>
+      <select id="location" name="location">
+        <option value="">All locations</option>
+        {% for l in locations %}<option {% if f.location == l %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="start">Pick-up date</label>
+      <input id="start" name="start" type="date" min="{{ today }}" value="{{ f.start }}">
+    </div>
+    <div>
+      <label for="end">Drop-off date</label>
+      <input id="end" name="end" type="date" min="{{ today }}" value="{{ f.end }}">
+    </div>
+    <p class="searchbox-note">Free cancellation up to {{ policy.cancel_hours }} hours before pick-up. Only {{ policy.deposit_pct }}% deposit to book.</p>
+    <button class="btn btn-primary btn-block" type="submit">{{ icon.search_icon() }} Search now</button>
+  </div>
+
+  <aside class="filters" aria-label="Filters">
+    <div class="filters-head">
+      <h2>Filters</h2>
+      <a href="{{ url_for('search') }}">Reset</a>
+    </div>
+    <fieldset>
+      <legend>Car type</legend>
+      {% for c in categories %}
+        <label class="check"><input type="checkbox" name="category" value="{{ c }}" {% if c in f.category %}checked{% endif %}> {{ c }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="field">
+      <label for="make">Make</label>
+      <select id="make" name="make">
+        <option value="">All makes</option>
+        {% for m in makes %}<option {% if f.make == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select>
+    </div>
+    <fieldset>
+      <legend>Price per day</legend>
+      <div class="price-row">
+        <div class="money"><label class="sr" for="min_price">Minimum price</label>
+          <input id="min_price" name="min_price" type="number" min="0" step="1" placeholder="Min" value="{{ f.min_price }}"></div>
+        <span aria-hidden="true">–</span>
+        <div class="money"><label class="sr" for="max_price">Maximum price</label>
+          <input id="max_price" name="max_price" type="number" min="0" step="1" placeholder="Max" value="{{ f.max_price }}"></div>
+      </div>
+    </fieldset>
+    <button class="btn btn-secondary btn-block btn-gap" type="submit">Apply filters</button>
+  </aside>
+</form>
+
+<section class="results" aria-live="polite">
+  {% if strip %}
+  <nav class="catstrip" aria-label="Car types">
+    {% for s in strip %}
+      {% set active = f.category == [s.category] %}
+      <a class="cattile {% if active %}active{% endif %}" {% if active %}aria-current="true"{% endif %}
+         href="{{ url_for('search', category=s.category, start=f.start or None, end=f.end or None, location=f.location or None, sort=f.sort or None) }}">
+        <span class="cattile-name">{{ s.category }}</span>
+        <img src="{{ s.vehicle|vehicle_img }}" alt="">
+        <span class="cattile-from">from <b>${{ '%.0f'|format(s['from']) }}</b>/day</span>
+      </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  <div class="results-head">
+    <h1><b>{{ vehicles|length }}</b> car{{ '' if vehicles|length == 1 else 's' }} found</h1>
+    <div class="sortby">
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort" form="searchForm" data-autosubmit>
+        {% for k, s in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ s[0] }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-secondary btn-sm" type="submit" form="searchForm">Sort</button></noscript>
+    </div>
+  </div>
+  {% if not days %}<p class="results-hint">Add pick-up and drop-off dates to see only the cars that are free for your trip.</p>{% endif %}
+
+  <div class="offers">
+    {% for v in vehicles %}
+    <article class="offer">
+      <div class="offer-main">
+        <span class="badge">Book online</span>
+        <div class="offer-title">
+          <h3>{{ v.make }} {{ v.model }}</h3>
+          <span class="muted">or similar {{ v.category }}</span>
+        </div>
+        <ul class="specs">
+          <li>{{ v.category }}</li>
+          <li>{{ icon.pin() }} {{ v.location }}</li>
+          <li>{{ v.registration_no }}</li>
+        </ul>
+        <div class="offer-body">
+          <div class="offer-img"><img src="{{ v|vehicle_img }}" alt="{{ v.make }} {{ v.model }}" loading="lazy"></div>
+          <ul class="perks">
+            <li>{{ icon.pin() }} <span><small>{{ v.location }} branch</small>Counter pick-up</span></li>
+            <li>{{ icon.check() }} Only {{ policy.deposit_pct }}% deposit today</li>
+            <li>{{ icon.check() }} Instant confirmation</li>
+            <li>{{ icon.check() }} Free cancellation up to {{ policy.cancel_hours }}h</li>
+          </ul>
+        </div>
+      </div>
+      <div class="offer-side">
+        <p class="offer-label">{% if days %}Total for {{ days }} day{{ '' if days == 1 else 's' }}{% else %}Price per day{% endif %}</p>
+        <strong class="offer-price">${{ '{:,.2f}'.format(v.daily_rate * (days or 1)) }}</strong>
+        {% if days %}<p class="offer-rate">${{ '%.2f'|format(v.daily_rate) }} / day, before tax</p>{% else %}<p class="offer-rate">before tax</p>{% endif %}
+        <p class="offer-free">Free cancellation</p>
+        <a class="btn btn-primary btn-block" href="{{ url_for('reserve', vid=v.id, start=f.start or None, end=f.end or None) }}">Reserve</a>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty">
+      <strong>No cars match your search</strong>
+      Try a wider price range, another location or different dates.
+    </div>
+    {% endfor %}
+  </div>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Rental history{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Rental history</h1>
+    <p class="muted">{{ completed }} completed rental{{ '' if completed == 1 else 's' }} · {{ total|money }} paid in total · most recent first</p>
+  </div>
+  {% if items %}
+  <div class="toolbar no-print">
+    <button class="btn btn-secondary" type="button" data-action="print">Print</button>
+    <button class="btn btn-secondary" type="button" data-action="share" data-title="My WebCarRental history" data-text="{{ share_text }}">Share</button>
+    <a class="btn btn-secondary" href="{{ url_for('history_csv') }}">Download CSV</a>
+  </div>
+  {% endif %}
+</div>
+{% if items %}
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th scope="col">Vehicle</th><th scope="col">Confirmation #</th><th scope="col">Pickup</th><th scope="col">Return</th>
+        <th scope="col">Location</th><th scope="col">Status</th><th scope="col" class="num">Amount paid</th></tr>
+  </thead>
+  <tbody>
+  {% for i in items %}{% set r = i.r %}
+    <tr>
+      <td><span class="vname">{{ r.vehicle_name }}</span><br><span class="muted small">{{ r.category }} · {{ r.registration_no }}</span></td>
+      <td><code>{{ r.confirmation_no }}</code></td>
+      <td>{{ r.pickup_at|dt_short }}</td>
+      <td>{{ r.return_at|dt_short }}<br><span class="muted small">{{ r.days }} day{{ '' if r.days == 1 else 's' }}</span></td>
+      <td>{{ r.location }}</td>
+      <td><span class="status {{ 'available' if i.label == 'Completed' else 'unavailable' }}">{{ i.label }}</span>
+          {% if i.label == 'Cancelled' %}<br><span class="muted small">Deposit {{ r.deposit_status }}</span>{% endif %}</td>
+      <td class="num">{{ i.paid|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="6">Total paid</th><td class="num"><strong>{{ total|money }}</strong></td></tr></tfoot>
+</table>
+</div>
+{% else %}
+<div class="empty"><strong>No past rentals yet</strong>Completed and cancelled bookings will be listed here.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Utilization{% endblock %}
+{% block content %}
+{% include "_reports_nav.html" %}
+
+<form method="get" class="filterbar" aria-label="Choose a period">
+  <div class="field date"><label for="start">From</label><input id="start" name="start" type="date" value="{{ start.isoformat() }}"></div>
+  <div class="field date"><label for="end">To</label><input id="end" name="end" type="date" value="{{ end.isoformat() }}"></div>
+  <button class="btn btn-primary" type="submit">Show</button>
+  <div class="push segmented" role="group" aria-label="Quick periods">
+    {% for label, s, e in presets %}
+      <a class="{% if s == start.isoformat() and e == end.isoformat() %}active{% endif %}" {% if s == start.isoformat() and e == end.isoformat() %}aria-current="true"{% endif %} href="{{ url_for('reports_utilization', start=s, end=e) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</form>
+
+<h2 class="report-title">{{ range_label }}</h2>
+{% set top = u.categories[0] %}{% set low = u.categories[-1] %}
+<div class="figures">
+  <div class="figure"><span class="tile-label">Rentals</span><strong class="tile-value">{{ u.total }}</strong><span class="tile-sub">{{ u.total_days }} rental days</span></div>
+  <div class="figure"><span class="tile-label">Most rented</span><strong class="tile-value">{{ top.category if u.total else '–' }}</strong><span class="tile-sub">{% if u.total %}{{ top.rentals }} rentals, {{ (top.share * 100)|round|int }}%{% else %}No rentals{% endif %}</span></div>
+  <div class="figure"><span class="tile-label">Least rented</span><strong class="tile-value">{{ low.category if u.total else '–' }}</strong><span class="tile-sub">{% if u.total %}{{ low.rentals }} rentals, {{ (low.share * 100)|round|int }}%{% else %}No rentals{% endif %}</span></div>
+</div>
+
+<section class="report-section">
+  <h2>By category</h2>
+  <div class="hbars" role="img" aria-label="Rentals by category, most to least: {% for c in u.categories %}{{ c.category }} {{ c.rentals }}{{ ', ' if not loop.last }}{% endfor %}">
+    {% for c in u.categories %}
+    <div class="hbar" data-tip="{{ c.category }}: {{ c.rentals }} rental{{ '' if c.rentals == 1 else 's' }}, {{ c.days }} day{{ '' if c.days == 1 else 's' }}">
+      <span class="hbar-label">{{ c.category }}</span>
+      <span class="hbar-track"><span class="hbar-fill" style="width: {{ (c.rentals / max_cat * 100)|round(2) }}%"></span><span class="hbar-value">{{ c.rentals }}</span></span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th scope="col">Category</th><th scope="col" class="num">Rentals</th><th scope="col" class="num">Rental days</th><th scope="col" class="num">Share</th><th scope="col" class="num">Vehicles</th><th scope="col" class="num">Rentals per vehicle</th></tr></thead>
+    <tbody>
+    {% for c in u.categories %}
+      <tr><td class="vname">{{ c.category }}</td><td class="num">{{ c.rentals }}</td><td class="num">{{ c.days }}</td>
+          <td class="num">{{ (c.share * 100)|round(1) }}%</td><td class="num">{{ c.vehicles }}</td><td class="num">{{ '%.1f'|format(c.per_vehicle) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="report-section">
+  <h2>By vehicle</h2>
+  <div class="tablewrap">
+  <table class="ranked">
+    <thead><tr><th scope="col" class="num">Rank</th><th scope="col">Vehicle</th><th scope="col">Branch</th><th scope="col" class="barcol">Rentals</th><th scope="col" class="num">Rental days</th><th scope="col" class="num">Share</th></tr></thead>
+    <tbody>
+    {% for v in u.vehicles %}
+      <tr {% if v.rentals == 0 %}class="dim"{% endif %}>
+        <td class="num">{{ loop.index }}</td>
+        <td><span class="vname">{{ v.vehicle_name }}</span><span class="sub">{{ v.category }}, {{ v.registration_no }}{% if v.removed %}, removed{% elif v.status == 'unavailable' %}, unavailable{% endif %}</span></td>
+        <td>{{ v.location }}</td>
+        <td class="barcol"><span class="hbar-track inline" data-tip="{{ v.vehicle_name }}: {{ v.rentals }} rental{{ '' if v.rentals == 1 else 's' }}"><span class="hbar-fill" style="width: {{ (v.rentals / max_veh * 100)|round(2) }}%"></span><span class="hbar-value">{{ v.rentals }}</span></span></td>
+        <td class="num">{{ v.days }}</td>
+        <td class="num">{{ (v.share * 100)|round(1) }}%</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

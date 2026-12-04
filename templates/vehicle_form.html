@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ mode }} vehicle{% endblock %}
+{% block mainclass %}narrow wide{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('fleet') }}">&larr; Back to fleet</a></p>
+<section class="card">
+  <div class="card-head">
+    <h1>{{ 'Add a vehicle' if mode == 'Add' else 'Edit vehicle' }}</h1>
+    <p class="muted">{{ 'New vehicles are visible to customers as soon as they are saved.' if mode == 'Add' else 'Updates are visible to customers as soon as they are saved.' }}</p>
+  </div>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <span class="label">Photo</span>
+    <div class="photo-field">
+      <img id="photoPreview" class="photo-preview" alt="Vehicle photo preview"
+           src="{{ v|vehicle_img if v.category else url_for('static', filename='vehicles/default-economy.svg') }}">
+      <div class="photo-controls">
+        <label class="btn btn-secondary btn-sm file-btn" for="image">{{ 'Change photo' if v.image else 'Upload photo' }}</label>
+        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="sr" aria-describedby="photohelp">
+        <span id="photoName" class="hint">No file chosen</span>
+        <span id="photohelp" class="hint">JPG, PNG or WebP, up to 5 MB. Shown to customers on the search page.</span>
+        {% if mode == 'Edit' and v.image %}
+        <label class="check small"><input type="checkbox" name="remove_image" value="1" id="removeImage"> Remove current photo</label>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="two">
+      <div><label for="make">Make</label><input id="make" name="make" required value="{{ v.make or '' }}"></div>
+      <div><label for="model">Model</label><input id="model" name="model" required value="{{ v.model or '' }}"></div>
+    </div>
+    <label for="registration_no">Registration number</label>
+    <input id="registration_no" name="registration_no" required value="{{ v.registration_no or '' }}">
+    <div class="two">
+      <div>
+        <label for="category">Category</label>
+        <select id="category" name="category" required>
+          {% for c in categories %}<option {% if v.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label for="daily_rate">Daily rate</label>
+        <div class="money"><input id="daily_rate" name="daily_rate" type="number" min="1" step="0.01" required value="{{ v.daily_rate or '' }}"></div></div>
+    </div>
+    <label for="location">Location</label>
+    <input id="location" name="location" required list="locs" value="{{ v.location or '' }}">
+    <datalist id="locs"><option>Waterloo</option><option>Kitchener</option><option>Toronto</option></datalist>
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="available" {% if v.status == 'available' %}selected{% endif %}>Available</option>
+      <option value="unavailable" {% if v.status == 'unavailable' %}selected{% endif %}>Unavailable (hidden from customers)</option>
+    </select>
+    <div class="actions-row">
+      <a class="btn btn-secondary" href="{{ url_for('fleet') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{{ 'Add vehicle' if mode == 'Add' else 'Save changes' }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const input = document.getElementById('image');
+    const preview = document.getElementById('photoPreview');
+    const name = document.getElementById('photoName');
+    const category = document.getElementById('category');
+    const remove = document.getElementById('removeImage');
+    const original = preview.src;
+    const hasPhoto = {{ 'true' if v.image else 'false' }};
+    const placeholder = c => "{{ url_for('static', filename='vehicles/') }}default-" + c.toLowerCase() + ".svg";
+
+    input.addEventListener('change', () => {
+      const f = input.files[0];
+      if (!f) { preview.src = original; name.textContent = 'No file chosen'; return; }
+      if (f.size > 5 * 1024 * 1024) {
+        name.textContent = 'That file is over 5 MB. Please choose a smaller image.';
+        input.value = ''; return;
+      }
+      name.textContent = f.name;
+      preview.src = URL.createObjectURL(f);
+      if (remove) remove.checked = false;
+    });
+    // Without a photo, the placeholder follows the chosen category
+    category.addEventListener('change', () => {
+      if (!input.files.length && (!hasPhoto || (remove && remove.checked))) preview.src = placeholder(category.value);
+    });
+    if (remove) remove.addEventListener('change', () => {
+      preview.src = remove.checked ? placeholder(category.value) : original;
+    });
+  })();
+</script>
+{% endblock %}

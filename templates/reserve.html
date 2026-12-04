@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Reserve {{ v.make }} {{ v.model }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('search', start=form.pickup_date or None, end=form.return_date or None) }}">&larr; Back to search</a></p>
+<form method="post" class="reserve" id="reserveForm" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="request_token" value="{{ form.request_token }}">
+  <div class="reserve-main">
+    <section class="card">
+      <div class="card-head">
+        <h1>Reserve the {{ v.make }} {{ v.model }}</h1>
+        <p class="muted">Choose your pickup and return. Greyed-out days are already booked.</p>
+      </div>
+
+      <div class="cal" id="cal" aria-label="Availability calendar">
+        <div class="cal-head">
+          <button type="button" class="btn btn-secondary btn-sm" id="calPrev" aria-label="Previous month">&lsaquo;</button>
+          <strong id="calTitle" aria-live="polite"></strong>
+          <button type="button" class="btn btn-secondary btn-sm" id="calNext" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <div class="cal-grid cal-dow" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+        <div class="cal-grid" id="calDays"></div>
+        <div class="cal-legend">
+          <span><i class="sw sw-free"></i> Available</span>
+          <span><i class="sw sw-booked"></i> Booked</span>
+          <span><i class="sw sw-sel"></i> Your dates</span>
+        </div>
+      </div>
+      <p class="flash error" id="dateWarning" hidden></p>
+
+      <div class="two">
+        <div>
+          <label for="pickup_date">Pickup date</label>
+          <input id="pickup_date" name="pickup_date" type="date" min="{{ today }}" required value="{{ form.pickup_date }}">
+        </div>
+        <div>
+          <label for="pickup_time">Pickup time</label>
+          <select id="pickup_time" name="pickup_time">
+            {% for h in hours %}<option value="{{ h }}" {% if form.pickup_time == h %}selected{% endif %}>{{ h|clock }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label for="return_date">Return date</label>
+          <input id="return_date" name="return_date" type="date" min="{{ today }}" required value="{{ form.return_date }}">
+        </div>
+        <div>
+          <label for="return_time">Return time</label>
+          <select id="return_time" name="return_time">
+            {% for h in hours %}<option value="{{ h }}" {% if form.return_time == h %}selected{% endif %}>{{ h|clock }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <span class="hint">Pickup and return at our {{ v.location }} branch, open {{ hours[0] }} to {{ hours[-1] }}. Each started 24 hours counts as one day.</span>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Deposit payment</h2>
+        <p class="muted">A {{ (deposit_rate * 100)|round|int }}% deposit is charged now. The rest is paid at pickup.</p>
+      </div>
+      <label for="card_name">Name on card</label>
+      <input id="card_name" name="card_name" autocomplete="cc-name" required value="{{ form.card_name }}">
+      <label for="card_number">Card number</label>
+      <input id="card_number" name="card_number" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" maxlength="23" required>
+      <div class="two">
+        <div><label for="card_expiry">Expiry (MM/YY)</label>
+          <input id="card_expiry" name="card_expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="7" required value="{{ form.card_expiry }}"></div>
+        <div><label for="card_cvc">Security code</label>
+          <input id="card_cvc" name="card_cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="CVC" maxlength="4" required></div>
+      </div>
+      <span class="hint">Test payments only: no real charge is made. Use card 4242 4242 4242 4242 with any future expiry and any 3 digits. Only the last 4 digits are stored.</span>
+    </section>
+  </div>
+
+  <aside class="card summary" aria-label="Price summary">
+    <img class="summary-img" src="{{ v|vehicle_img }}" alt="{{ v.make }} {{ v.model }}">
+    <h2>{{ v.make }} {{ v.model }}</h2>
+    <p class="muted">{{ v.category }} · {{ v.location }} · {{ v.daily_rate|money }} / day</p>
+    <dl class="lines" id="priceLines" aria-live="polite">
+      <div><dt id="lineDays">Select your dates</dt><dd id="lineSubtotal">–</dd></div>
+      <div><dt>HST ({{ (tax_rate * 100)|round|int }}%)</dt><dd id="lineTax">–</dd></div>
+      <div class="strong"><dt>Total</dt><dd id="lineTotal">–</dd></div>
+      <div class="due"><dt>Deposit due today</dt><dd id="lineDeposit">–</dd></div>
+      <div><dt>Balance at pickup</dt><dd id="lineBalance">–</dd></div>
+    </dl>
+    <div class="policy">
+      <strong>Cancellation policy</strong>
+      <p>Cancel {{ cancel_hours }} hours or more before pickup and your deposit is refunded in full. Cancel later than that and the deposit is not refunded.</p>
+      <label class="check"><input type="checkbox" name="agree" value="1" required> I accept the cancellation policy</label>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit" id="payBtn">Pay deposit and reserve</button>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const booked = {{ booked|tojson }};            // [[firstDay, lastDay], ...] already reserved
+  const RATE = {{ v.daily_rate }}, TAX = {{ tax_rate }}, DEP = {{ deposit_rate }}, MAX_DAYS = {{ max_days }};
+  const today = "{{ today }}";
+  const $ = id => document.getElementById(id);
+  const pd = $('pickup_date'), rd = $('return_date'), pt = $('pickup_time'), rt = $('return_time');
+  const money = n => '$' + n.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const iso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const isBooked = d => booked.some(([a, b]) => a <= d && d <= b);
+  const rangeHasBooked = (a, b) => booked.some(([s, e]) => s <= b && e >= a);
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  const first = pd.value || today;
+  let viewY = +first.slice(0, 4), viewM = +first.slice(5, 7) - 1;
+
+  function render() {
+    $('calTitle').textContent = months[viewM] + ' ' + viewY;
+    const box = $('calDays');
+    box.innerHTML = '';
+    const lead = new Date(viewY, viewM, 1).getDay();
+    const count = new Date(viewY, viewM + 1, 0).getDate();
+    for (let i = 0; i < lead; i++) box.appendChild(document.createElement('span'));
+    for (let d = 1; d <= count; d++) {
+      const day = iso(viewY, viewM, d);
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = d; b.className = 'day';
+      const past = day < today, taken = isBooked(day);
+      if (past || taken) { b.disabled = true; b.classList.add(taken ? 'booked' : 'past'); }
+      if (taken) b.title = 'Already booked';
+      if (pd.value && day === pd.value) b.classList.add('sel', 'sel-start');
+      if (rd.value && day === rd.value) b.classList.add('sel', 'sel-end');
+      if (pd.value && rd.value && day > pd.value && day < rd.value) b.classList.add('in-range');
+      b.setAttribute('aria-label', months[viewM] + ' ' + d + (taken ? ', booked' : past ? ', unavailable' : ''));
+      b.addEventListener('click', () => pick(day));
+      box.appendChild(b);
+    }
+    $('calPrev').disabled = iso(viewY, viewM, 1) <= today;
+  }
+
+  function pick(day) {
+    if (!pd.value || rd.value || day < pd.value) { pd.value = day; rd.value = ''; }
+    else if (rangeHasBooked(pd.value, day)) {
+      window.toast('Those dates include days that are already booked.');
+      pd.value = day; rd.value = '';
+    } else { rd.value = day; }
+    update();
+  }
+
+  function update() {
+    const warn = $('dateWarning');
+    warn.hidden = true;
+    let ok = false, days = 0;
+    if (pd.value && rd.value) {
+      const p = Date.UTC(+pd.value.slice(0, 4), +pd.value.slice(5, 7) - 1, +pd.value.slice(8), +pt.value.slice(0, 2));
+      const r = Date.UTC(+rd.value.slice(0, 4), +rd.value.slice(5, 7) - 1, +rd.value.slice(8), +rt.value.slice(0, 2));
+      days = Math.max(1, Math.ceil((r - p) / 864e5));
+      let msg = '';
+      if (r <= p) msg = 'Return must be after pickup.';
+      else if (rangeHasBooked(pd.value, rd.value)) msg = 'Those dates include days that are already booked. Please choose different dates.';
+      else if ((r - p) / 864e5 > MAX_DAYS) msg = 'Rentals can be at most ' + MAX_DAYS + ' days.';
+      if (msg) { warn.textContent = msg; warn.hidden = false; } else ok = true;
+    }
+    if (ok) {
+      const sub = Math.round(RATE * days * 100) / 100, tax = Math.round(sub * TAX * 100) / 100;
+      const total = Math.round((sub + tax) * 100) / 100, dep = Math.round(total * DEP * 100) / 100;
+      $('lineDays').textContent = money(RATE) + ' × ' + days + (days === 1 ? ' day' : ' days');
+      $('lineSubtotal').textContent = money(sub); $('lineTax').textContent = money(tax);
+      $('lineTotal').textContent = money(total); $('lineDeposit').textContent = money(dep);
+      $('lineBalance').textContent = money(Math.round((total - dep) * 100) / 100);
+      $('payBtn').textContent = 'Pay ' + money(dep) + ' deposit and reserve';
+    } else {
+      $('lineDays').textContent = 'Select your dates';
+      ['lineSubtotal', 'lineTax', 'lineTotal', 'lineDeposit', 'lineBalance'].forEach(id => $(id).textContent = '–');
+      $('payBtn').textContent = 'Pay deposit and reserve';
+    }
+    render();
+  }
+
+  $('calPrev').addEventListener('click', () => { if (--viewM < 0) { viewM = 11; viewY--; } render(); });
+  $('calNext').addEventListener('click', () => { if (++viewM > 11) { viewM = 0; viewY++; } render(); });
+  [pd, rd, pt, rt].forEach(el => el.addEventListener('change', update));
+
+  // Block booked dates typed into the date boxes, and stop a second click while paying.
+  $('reserveForm').addEventListener('submit', e => {
+    if (pd.value && rd.value && rangeHasBooked(pd.value, rd.value)) {
+      e.preventDefault();
+      update();
+      $('dateWarning').scrollIntoView({ block: 'center' });
+      return;
+    }
+    const btn = $('payBtn');
+    if (btn.dataset.busy) { e.preventDefault(); return; }
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    btn.textContent = 'Processing payment…';
+  });
+  // If the browser restores this page from its back/forward cache, reload it so the
+  // booked dates include any reservation made since it was first opened.
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  $('card_number').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
+  });
+  $('card_expiry').addEventListener('input', e => {
+    const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+    e.target.value = v.length > 2 ? v.slice(0, 2) + '/' + v.slice(2) : v;
+  });
+  update();
+})();
+</script>
+{% endblock %}

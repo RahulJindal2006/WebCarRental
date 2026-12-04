@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Delete account{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<section class="card danger-zone">
+  <h1>Delete your account?</h1>
+  <p class="muted">This permanently deletes your name, email, mobile number and password. Past reservation records are kept without your personal details.</p>
+  <form method="post" data-confirm-title="Delete your account?" data-confirm-action="Delete account" data-confirm-danger
+        data-confirm="Your account and personal data will be permanently deleted. This can't be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="confirm_text">Type <strong>DELETE</strong> to confirm</label>
+    <input id="confirm_text" name="confirm_text" autocomplete="off" required>
+    <label for="password">Your password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="actions-row">
+      <a class="btn btn-secondary" href="{{ url_for('profile') }}">Cancel</a>
+      <button class="btn btn-danger" type="submit">Permanently delete</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
